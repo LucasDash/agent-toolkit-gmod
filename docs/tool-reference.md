@@ -19,11 +19,17 @@ Use `call_package_tool` with package `agent_bridge`:
 | `inspect_map_metadata` | server | Optional NikNaks current-map BSP metadata |
 | `inspect_dash_entity` | server | Optional Dash Reality API-1 entity and frozen-carrier subject inspection |
 | `inspect_player_aim` | server | Bounded on-demand trace from a specifically identified player's view |
+| `server_hook_profile_start` | server | Start a bounded hook callback timing profile |
+| `server_hook_profile_status` | server | Read server hook profile progress or its latest summary |
+| `server_hook_profile_stop` | server | Stop the active server hook profile and return timing rows |
 | `inspect_scene` | client | Up to eight nearby model entities |
 | `inspect_gwater` | client | Optional local gWater2 solver particle count and capacity |
 | `capture_status` | client | Current capture state and saved artifact path |
 | `capture_view` | client | One to eight fixed-eye 1280x720 PNG images |
 | `capture_stop` | client | Cancel only the owned capture job |
+| `client_performance_start` | client | Start a bounded local frame-delivery recording |
+| `client_performance_status` | client | Read recording progress or its final timing summary |
+| `client_performance_stop` | client | Stop only the owned recording and save its report |
 
 ## Detailed contracts
 
@@ -158,9 +164,97 @@ in single-player or a listen server. Hooks can also be affected by other
 addons. A current list is a snapshot, not proof of client readiness. Polling
 is required, and adding this tool requires fresh GTerm package consent.
 
+### Client frame-delivery recording
+
+Use `client_performance_start` with a unique name and an optional duration from
+1 to 60 seconds (default 15), then poll `client_performance_status` or stop early
+with `client_performance_stop`. Only one recording can run at a time. The
+recorder loads on first start, samples one `PostRender` callback per distinct
+`FrameNumber`, and removes only its own `PostRender` and `Think` hooks when it
+finishes, reaches 10,000 intervals, or is stopped. It does not alter resolution,
+convars, view, input, entities, or screenshots.
+
+The result includes nearest-rank median, p95, maximum interval, and counts above
+50 and 100 ms, split into intervals without capture and intervals adjacent to an
+active Agent Bridge capture. Capture correlation is approximate: it marks an
+interval if a capture was active at either endpoint. The raw schema-1 report is
+saved under client DATA at
+`agent_bridge/performance/<name>/report.json`. Its frame data and session
+identity are compatible with Mod Workbench's performance summary, comparison,
+timeline, and evidence-bundle tools. Source fingerprints are not available from
+this runtime recorder. Workbench requires access to the raw client DATA file;
+the package returns only its path and summary, and does not transfer that file
+from a remote client. Capture reports do not currently carry this session
+identity, so automatic association with those reports is unavailable.
+
+These are client `PostRender` delivery intervals measured with `SysTime`, not
+GPU-present timing, a true FPS counter, or input latency. Other hooks, scene
+activity, background throttling, and recorder overhead can affect results. A
+long gap may be recorded as a long interval, or missed if the client stops
+rendering before the `Think` deadline handler runs. The local client owns the
+report; Agent Bridge does not expose arbitrary file reads. Adding these client
+tools changes the GTerm package and requires renewed package consent.
+
+### Server hook profiling
+
+Use `server_hook_profile_start` with a label and an optional duration from
+1 to 30 seconds (default 10), then poll `server_hook_profile_status` or stop
+early with `server_hook_profile_stop`. Only one server profile can run at a
+time. It wraps existing `hook.Add` callbacks and temporarily wraps `hook.Add` to
+include registrations made during the recording. Each callback is grouped by
+hook event and its `debug.getinfo` source file. Rows report call count, completed
+call count, total elapsed milliseconds, and maximum elapsed milliseconds. The
+latest report is saved under server DATA at
+`agent_bridge/performance/server/latest.json`; each completed profile replaces
+the prior report, keeping disk retention to one file of at most 128 KiB. The
+initial hook scan is capped at 4,096 callback slots. At most 256 hook/source
+groups are retained in the full server-DATA report. The GTerm response returns
+at most eight rows, ordered by total time, and reduces that count if necessary
+to fit its serialized response budget. Groups are allocated when callbacks
+first run, so inactive hooks do not consume the group limit. Long hook names are
+shortened in rows and receive a short hash so distinct event names remain
+distinguishable. Source paths are normalized and bounded to avoid returning
+host-specific absolute paths.
+
+The profiler restores a callback only if its hook slot still contains the
+profiler's wrapper, and restores `hook.Add` only if it still owns that function.
+If another addon replaces or wraps `hook.Add` while profiling, some later hook
+registrations may be missed; callbacks retained by another addon's wrapper
+become pass-through after stop. Cleanup status and restored callback-slot counts
+are included in the final summary. The profiler does not use `debug.sethook`,
+alter timers, or instrument entity methods. It measures registered hook
+callbacks, not gamemode fallback methods or hook dispatch overhead. Callback
+errors are not caught or retried; an errored callback is counted as a call but
+has no completed duration. `SysTime` measurements include small wrapper and
+return-packing overhead, so use short
+recordings and treat very small timings as approximate. The active profiler adds
+overhead itself.
+
+Use the same report name and overlapping durations with
+`client_performance_start` when comparing a client frame-delivery recording and
+a server hook profile. They are separate realm reports; timestamps come from
+each realm's clock, and their correlation is approximate. A dedicated server
+cannot run the client recorder. Adding these server tools changes the package
+declaration and requires renewed GTerm package consent.
+
 ## Package discovery and realm limits
 
 Package discovery depends on the GTerm build and target: the dedicated-server
 fork can discover server-realm tools in a local dedicated server, while client
 tools require a reachable client realm and mounted package. A remote server is
-a separate target. See [status](STATUS.md) for checks actually completed.
+a separate target. See [status](../STATUS.md) for checks actually completed.
+
+For a paired recording, connect one GTerm to the dedicated server's module
+(the Docker setup normally exposes it on loopback port 27516) and another to
+the player's local GMod client module (normally port 27514). Each GTerm needs
+its own configuration, MCP port, and package approval for its target scope.
+Check `get_game_status` in each connection before calling tools: the
+dedicated-server connection runs the server profiler, and the client
+connection runs the frame recorder. Client Lua must be permitted by the server
+while the client recorder is used; return the server to its intended setting
+afterward. Keep operator endpoints private.
+
+The current Windows GTerm build prevents ordinary simultaneous instances.
+The paired check in [status](../STATUS.md) used an isolated, separately named
+executable copy with separate configuration and ports. This is an observed
+test arrangement, not yet a supported multi-instance GTerm workflow.

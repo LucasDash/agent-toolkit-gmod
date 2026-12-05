@@ -5,7 +5,7 @@ local function api()
 end
 local empty = {type = "object", additionalProperties = false}
 return {
-    description = "Agent Bridge: session, chat, scene observations and bounded offscreen capture. No NPC framework required.",
+    description = "Agent Bridge: bounded session and scene observations, offscreen capture, and on-demand client frame and server hook profiling. No NPC framework required.",
     tools = {
         {name = "status", realm = "server", description = "Describe the current session and Agent Bridge capabilities.",
             inputSchema = empty, run = function() return api().Status() end},
@@ -67,6 +67,15 @@ return {
                 distance = {type = "number", minimum = 1, maximum = 2048}},
                 required = {"player_id", "player_creation_id", "epoch"}},
             run = function(args) return api().InspectPlayerAim(args) end},
+        {name = "server_hook_profile_status", realm = "server", description = "Read the active or most recent bounded server hook profile summary.",
+            inputSchema = empty, run = function() return assert(api().ServerPerformance, "Server profiling unavailable").Status() end},
+        {name = "server_hook_profile_start", realm = "server", description = "Profile server hook callbacks by event and source for 1 to 30 seconds; bounds callback and result counts and retains one server DATA report.",
+            inputSchema = {type = "object", additionalProperties = false, properties = {
+                name = {type = "string", minLength = 1, maxLength = 80},
+                duration = {type = "number", minimum = 1, maximum = 30}}, required = {"name"}},
+            run = function(args) return assert(api().ServerPerformance, "Server profiling unavailable").Start(args) end},
+        {name = "server_hook_profile_stop", realm = "server", description = "Stop only Agent Bridge's active server hook profile and return bounded hook/source timing rows.",
+            inputSchema = empty, run = function() return assert(api().ServerPerformance, "Server profiling unavailable").Stop("cancelled") end},
         {name = "inspect_scene", realm = "client", description = "List up to eight nearby model entities relative to the local player.",
             inputSchema = {type = "object", additionalProperties = false, properties = {
                 radius = {type = "number", minimum = 1, maximum = 2048},
@@ -81,6 +90,15 @@ return {
                 name = {type = "string", maxLength = 64}, count = {type = "integer", minimum = 1, maximum = 8}}, required = {"name"}},
             run = function(args) return api().StartCapture(args) end},
         {name = "capture_stop", realm = "client", description = "Stop only Agent Bridge's active capture and report its result.",
-            inputSchema = empty, run = function() return api().StopCapture() end}
+            inputSchema = empty, run = function() return api().StopCapture() end},
+        {name = "client_performance_status", realm = "client", description = "Read local frame-delivery recording state or the final timing summary.",
+            inputSchema = empty, run = function() return api().ClientPerformanceStatus() end},
+        {name = "client_performance_start", realm = "client", description = "Record local PostRender delivery intervals for 1 to 60 seconds without changing view or input; save a report under client DATA.",
+            inputSchema = {type = "object", additionalProperties = false, properties = {
+                name = {type = "string", minLength = 1, maxLength = 80},
+                duration = {type = "number", minimum = 1, maximum = 60}}, required = {"name"}},
+            run = function(args) return api().StartClientPerformance(args) end},
+        {name = "client_performance_stop", realm = "client", description = "Stop only Agent Bridge's active client performance recording and return its summary and save status.",
+            inputSchema = empty, run = function() return api().StopClientPerformance() end}
     }
 }

@@ -17,8 +17,10 @@ end
 function A.Status()
     local result = {schema = A.Schema, version = A.Version,
         realm = SERVER and "server" or "client", map = game.GetMap(),
-        time = os.time(), capabilities = SERVER and {"status", "inspect_server_capabilities", "read_chat", "read_player_activity", "inspect_entity", "inspect_dash_entity", "inspect_player_aim", "inspect_map_metadata", "inspect_fire"}
-            or {"inspect_scene", "capture_status", "capture_view", "capture_stop", "inspect_gwater"}}
+        time = os.time(), capabilities = SERVER and {"status", "inspect_server_capabilities", "read_chat", "read_player_activity", "inspect_entity", "inspect_dash_entity", "inspect_player_aim", "inspect_map_metadata", "inspect_fire",
+            "server_hook_profile_start", "server_hook_profile_status", "server_hook_profile_stop"}
+            or {"inspect_scene", "inspect_gwater", "capture_status", "capture_view", "capture_stop",
+                "client_performance_start", "client_performance_status", "client_performance_stop"}}
     if SERVER then
         result.entityCount = #ents.GetAll()
         result.playerCount = #player.GetAll()

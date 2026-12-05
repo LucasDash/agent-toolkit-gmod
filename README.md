@@ -14,7 +14,7 @@ execute arbitrary Lua or player commands.
 
 | Component | Purpose |
 | --- | --- |
-| **Agent Bridge addon** | Server and client observations for session status, chat and player activity, entities, fire, map metadata, aim traces, scene inspection, and image capture. Optional providers are checked when requested; they are not hard dependencies. |
+| **Agent Bridge addon** | Server and client observations for session status, chat and player activity, entities, fire, map metadata, aim traces, scene inspection, image capture, and on-demand client frame and server hook profiling. Optional providers are checked when requested; they are not hard dependencies. |
 | **Docker server deployment** | Compose setup for a Linux Garry's Mod dedicated server and a separate GTerm relay, with persistent game data and SteamCMD-based installation. Prebuilt [server](https://github.com/LucasDash/agent-toolkit-gmod/pkgs/container/agent-toolkit-gmod-server) and [relay](https://github.com/LucasDash/agent-toolkit-gmod/pkgs/container/agent-toolkit-gmod-gterm-relay) images are published to GHCR. |
 | **GTerm-Codex integration** | Supplies the operator console, native module, and MCP interface. It is a separate project; its package approval is independent from installing this addon. |
 
@@ -24,9 +24,10 @@ The `agent_bridge` package exposes separate server and client tools:
 
 - **Server:** `status`, `inspect_server_capabilities`, `read_chat`,
   `read_player_activity`, `inspect_entity`, `inspect_fire`,
-  `inspect_map_metadata`, `inspect_dash_entity`, and `inspect_player_aim`.
+  `inspect_map_metadata`, `inspect_dash_entity`, `inspect_player_aim`, and the
+  `server_hook_profile_*` start/status/stop tools.
 - **Client:** `inspect_scene`, `inspect_gwater`, `capture_view`,
-  `capture_status`, and `capture_stop`.
+  `capture_status`, `capture_stop`, and the `client_performance_*` start/status/stop tools.
 
 See the [tool reference](docs/tool-reference.md) for inputs, output limits,
 optional-provider behavior, and known caveats.
