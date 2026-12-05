@@ -3,6 +3,22 @@ if not CLIENT then return end
 AgentBridge = AgentBridge or {}
 local B = AgentBridge
 
+function B.GetClientSessionIdentity()
+    local now, map = RealTime(), game.GetMap()
+    local state = B.ClientSessionIdentityState
+    local validState = istable(state) and state.schema == 1 and state.realm == "client"
+        and state.map == map and isnumber(state.created_real_time)
+        and state.created_real_time == state.created_real_time and state.created_real_time >= 0
+        and state.created_real_time <= now and isstring(state.id) and #state.id == 64
+        and state.id:match("^[a-f0-9]+$")
+    if not validState then
+        state = {schema = 1, realm = "client", map = map, created_real_time = now,
+            id = util.SHA256(table.concat({"client", map, tostring(os.time()), tostring(SysTime()), tostring({})}, "|"))}
+        B.ClientSessionIdentityState = state
+    end
+    return table.Copy(state)
+end
+
 local function number(value, fallback, minimum, maximum)
     if value == nil then value = fallback end
     assert(isnumber(value) and value == value and value >= minimum and value <= maximum,
@@ -64,4 +80,23 @@ end
 function B.StopCapture()
     if not B.Capture then return {stopped = false, reason = "unavailable"} end
     return B.Capture.Stop("cancelled")
+end
+
+function B.ClientPerformanceStatus()
+    if not B.ClientPerformance then
+        return {available = file.Exists("agent_bridge/client_performance.lua", "LUA"), loaded = false, active = false}
+    end
+    local status = B.ClientPerformance.Status()
+    status.loaded = true
+    return status
+end
+
+function B.StartClientPerformance(args)
+    if not B.ClientPerformance then include("agent_bridge/client_performance.lua") end
+    return B.ClientPerformance.Start(args)
+end
+
+function B.StopClientPerformance()
+    if not B.ClientPerformance then return {stopped = false, reason = "unavailable"} end
+    return B.ClientPerformance.Stop("cancelled")
 end
