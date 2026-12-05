@@ -5,6 +5,9 @@ ENV HOME=/home/gmod \
     GTERM_MODULE_PORT=27514 \
     GTERM_MODULE_TRANSPORT=tcp
 
+# Pre-create parents used by optional nested collection bind mounts in the
+# volume. Otherwise Docker may create root-owned directories before SteamCMD's
+# unprivileged first install can populate them.
 RUN apt-get update \
     && apt-get install --no-install-recommends -y \
         ca-certificates \
@@ -22,6 +25,10 @@ RUN apt-get update \
     && install -d -o 10001 -g 10001 \
         /srv/gmod \
         /srv/gmod/server \
+        /srv/gmod/server/garrysmod \
+        /srv/gmod/server/garrysmod/addons \
+        /srv/gmod/server/garrysmod/data \
+        /srv/gmod/server/garrysmod/data/ulx \
         /home/gmod/.local/share/Steam/steamapps/downloading \
         /opt/agent_bridge/lua \
     && chown -R 10001:10001 /home/gmod/.local
