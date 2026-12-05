@@ -75,23 +75,28 @@ The GTerm bridge remains TCP `127.0.0.1:27516`; configure GTerm's `ModulePort`
 to `27516` when connecting to this Docker server. Keep the bridge loopback-only.
 The server starts with normal Steam authentication (`sv_lan 0`). Cheats and
 client Lua are disabled, and the existing Agent Bridge lab policy is enabled.
-It starts `gm_construct` in Sandbox with eight slots. No Workshop collection,
-GWater, vFire, ULX or other optional addon is mounted.
+It starts `gm_construct` in Sandbox with eight slots and loads the configured
+Workshop collection (default `3829225986`) with `host_workshop_autoupdate 1`.
+Collection membership is managed on Steam; the server does not automatically
+include GWater or vFire unless they are in that collection.
 
-### Optional Workshop collection playtest
+### Optional collection playtest integration
 
-The default server remains collection-free. To launch the Agent Suite
-collection with the same map, gamemode, slot count and Steam authentication,
-run this from the `server` directory:
+The Workshop collection loads by default. To add the local operator and ULX
+playtest integration, run this from the `server` directory:
 
 ```powershell
+# For published images:
 docker compose --file compose.yaml --file compose.collection.yaml --env-file .env up --detach --force-recreate gmod gterm-relay
+
+# For a local source build:
+docker compose --file compose.yaml --file compose.dev.yaml --file compose.collection.yaml --env-file .env up --detach --build --force-recreate gmod gterm-relay
 ```
 
-`SERVER_WORKSHOP_COLLECTION` defaults to `3829225986`. This overlay pins the
-server and relay image digests used for the check, caps the server at 4 GB
-memory, 6 GB memory-plus-swap and 2 CPUs, and mounts a small local playtest
-integration addon and a generated local operator file read-only. Before starting,
+This overlay caps the server at 4 GB memory, 6 GB memory-plus-swap and 2 CPUs,
+and mounts a small local playtest integration addon and a generated local
+operator file read-only. It preserves the image/build selected by the base
+Compose files. Before starting,
 copy `.env.example` to `.env` if needed, set
 `AGENT_SUITE_OPERATOR_STEAMID64` to the local operator's 17-digit SteamID64
 (or `0` for no configured operator), then run
@@ -137,8 +142,8 @@ The collection visibility may be Public or Unlisted; Hidden items cannot be
 fetched by the anonymous dedicated server. Collection membership and Workshop
 item updates are checked on server restart. A successful mount is not proof of
 client asset delivery; confirm it with a real client join and model spawn. The
-overlay sets `host_workshop_autoupdate 1`, so installed Workshop content is
-checked for updates on each server start.
+base Compose configuration sets `host_workshop_autoupdate 1`, so installed
+Workshop content is checked for updates on each server start.
 
 For this local setup, the owner reconnected to `192.168.1.101:28115` after the
 post-auth policy correction and confirmed Veejay spawned from the NPC menu on

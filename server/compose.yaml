@@ -12,6 +12,7 @@ services:
       SERVER_MAP: ${SERVER_MAP:-gm_construct}
       SERVER_GAMEMODE: ${SERVER_GAMEMODE:-sandbox}
       SERVER_MAXPLAYERS: ${SERVER_MAXPLAYERS:-8}
+      SERVER_WORKSHOP_COLLECTION: ${SERVER_WORKSHOP_COLLECTION:-3829225986}
     command:
       - +gamemode
       - ${SERVER_GAMEMODE:-sandbox}
@@ -21,6 +22,10 @@ services:
       - ${SERVER_MAP:-gm_construct}
       - +maxplayers
       - ${SERVER_MAXPLAYERS:-8}
+      - +host_workshop_collection
+      - ${SERVER_WORKSHOP_COLLECTION:-3829225986}
+      - +host_workshop_autoupdate
+      - "1"
     ports:
       - ${SERVER_BIND_ADDRESS:-127.0.0.1}:${HOST_GAME_PORT:-28115}:${SERVER_PORT:-28115}/udp
       - ${GTERM_BIND_ADDRESS:-127.0.0.1}:${GTERM_HOST_PORT:-27516}:27515/tcp
