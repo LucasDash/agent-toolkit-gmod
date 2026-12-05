@@ -1,5 +1,56 @@
 # Agent Bridge status
 
+## Server hook profiler — 2026-12-05
+
+Added an on-demand, 1–30 second server profiler for registered `hook.Add`
+callbacks, aggregated by hook event and source file. It returns bounded call,
+completed-call, total-time and maximum-time metrics through GTerm and saves a
+server-DATA report. Callback and `hook.Add` restoration is conditional on the
+profiler still owning each wrapped slot. On the Docker x86-64 dedicated server,
+the enabled GTerm package completed real 15-second stationary profiles with
+and without eight idle citizen NPCs. The leading Dash Reality `Tick` totals
+were 3.932 ms/1,000 calls without the NPCs and 3.920 ms/1,000 with them; these
+short samples show no meaningful change in those callbacks, not a general FPS
+result. A separate 24-callback synthetic run returned exactly eight timing
+rows, marked the response truncated, completed all 24 calls, restored all 225
+wrapped slots and `hook.Add`, and reported zero cleanup errors. All 24 test
+hooks were removed and confirmed absent afterward. This also verifies the
+compact GTerm result stays below its 4 KiB response limit while the full report
+remains in server DATA. An earlier over-limit response exposed the need for the
+eight-row cap.
+
+A subsequent ULib server review exercised 12 active callbacks among 280
+synthetic hook registrations. All 12 were tracked, 481 wrapped slots and
+`hook.Add` were restored, and cleanup reported no errors. A second run with
+long, heavily escaped hook and source names reduced the returned rows to four
+and preserved distinct hook hashes; the full report was saved. Both fixtures
+were removed after the runs. The server source was hot-reloaded for this
+check, and the local Docker image was rebuilt with that revision.
+
+Callback errors propagate directly and increment the attempted call count, but
+their time is not included in completed durations. Initial scanning is capped
+at 4,096 callback slots and only the most recent report is retained. A single
+36.7 ms `DashReality.RagdollDamage` sample coincided with active interaction and
+does not establish the callback's idle cost. Behavior when another addon
+replaces `hook.Add` during a recording remains a documented limitation; the
+profiler restores only slots it still owns.
+
+## Client frame-delivery recorder — 2026-12-04
+
+Added an on-demand client recorder exposed through the GTerm package with
+start/status/stop tools. It samples bounded `PostRender` intervals, optionally
+correlates them with Agent Bridge capture activity, and saves a Workbench
+schema-1-compatible report under client DATA. The report can be reviewed with
+the existing Mod Workbench timing and evidence tools. On 2026-12-05 a real
+32-bit GMod client joined the Docker dedicated server and used a separately
+approved client GTerm package to record for 15 seconds. It automatically saved
+299 intervals; Workbench's performance report validator accepted the resulting
+terminal report and its recorded summary. A concurrent 30-second server hook
+profile completed with zero cleanup errors. The client and server have separate
+clocks, and the overlapping observations are not a controlled benchmark or a
+causal explanation of frame delays. Remote-client report transfer and
+multi-client behavior remain unverified.
+
 ## Player activity candidate — 2026-11-16
 
 The server-only activity reader retains at most 64 initial-spawn and disconnect
